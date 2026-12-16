@@ -56,9 +56,20 @@ class Transmitter(DefaultHierarchy):
                         self, ''.join(['channel_', str(i), str(j)])))
                     self._dac_list.append([i, j])
 
+    # DAC tile 2 receives the reference clock and distributes it to the other DAC tiles.
+    CLOCK_SOURCE_TILE = 2
+
     def _initialise_dacs(self):
         """Configure all DACs in the design as indicated by the dac_list.
+
+        Each tile's PLL is configured once. This also restarts tiles that powered up before the
+        reference clock was set.
         """
+        # The clock-distribution source tile first: configured after a tile it feeds,
+        # its restart stops that tile's clock (xrfdc v2025.2).
+        self._dac_tiles[self.CLOCK_SOURCE_TILE].DynamicPLLConfig(1, 491.52, 4915.2)
+        for tile in sorted({tile for tile, _ in self._dac_list} - {self.CLOCK_SOURCE_TILE}):
+            self._dac_tiles[tile].DynamicPLLConfig(1, 491.52, 4915.2)
         for i in range(0, len(self._dac_list)):
             self.channel[i].dac_tile = self._dac_tiles[self._dac_list[i][0]]
             self.channel[i].dac_block = self.channel[i].dac_tile.blocks[
@@ -140,9 +151,20 @@ class Receiver(DefaultHierarchy):
                         self, ''.join(['channel_', str(i), str(j)])))
                     self._adc_list.append([i, j])
 
+    # ADC tile 1 receives the reference clock and distributes it to the other ADC tiles.
+    CLOCK_SOURCE_TILE = 1
+
     def _initialise_adcs(self):
         """Configure all ADCs in the design as indicated by the adc_list.
+
+        Each tile's PLL is configured once. This also restarts tiles that powered up before the
+        reference clock was set.
         """
+        # The clock-distribution source tile first: configured after a tile it feeds,
+        # its restart stops that tile's clock (xrfdc v2025.2).
+        self._adc_tiles[self.CLOCK_SOURCE_TILE].DynamicPLLConfig(1, 491.52, 4915.2)
+        for tile in sorted({tile for tile, _ in self._adc_list} - {self.CLOCK_SOURCE_TILE}):
+            self._adc_tiles[tile].DynamicPLLConfig(1, 491.52, 4915.2)
         for i in range(0, len(self._adc_list)):
             self.channel[i].adc_tile = self._adc_tiles[self._adc_list[i][0]]
             self.channel[i].adc_block = self.channel[i].adc_tile.blocks[
